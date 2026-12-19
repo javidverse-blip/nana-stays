@@ -1,3 +1,0 @@
-[functions.submit-booking]
-verify_jwt = false
-entrypoint = "./functions/submit-booking/index.ts"

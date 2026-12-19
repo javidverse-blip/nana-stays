@@ -162,6 +162,10 @@ img { display: block; max-width: 100%; }
 .booking-contact strong { color: white; font-size: 14px; }
 .booking-contact small { color: rgba(255,255,255,.55); font-size: 11px; }
 .booking-card { padding: 33px; border-radius: 18px; background: var(--cream-50); color: var(--ink-900); box-shadow: 0 25px 60px rgba(0,0,0,.2); }
+.booking-offline { display: flex; min-height: 360px; align-items: flex-start; justify-content: center; flex-direction: column; gap: 16px; }
+.booking-offline h3 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 32px; font-weight: 500; letter-spacing: -.04em; }
+.booking-offline p { max-width: 390px; margin: 0 0 5px; color: var(--ink-700); font-size: 13px; line-height: 1.7; }
+.booking-offline .button { display: inline-flex; align-items: center; gap: 9px; }
 .form-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 27px; }
 .form-kicker { color: var(--gold-600); font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
 .form-heading h3 { margin: 5px 0 0; font-family: 'Playfair Display', Georgia, serif; font-size: 28px; font-weight: 500; letter-spacing: -.035em; }
