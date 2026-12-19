@@ -1,21 +1,24 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bath,
   BedDouble,
   Check,
   ChefHat,
+  CalendarDays,
   ChevronDown,
   CircleCheck,
   DoorOpen,
   House,
   MapPin,
   Menu,
+  MessageSquare,
   Phone,
   Refrigerator,
   ShieldCheck,
   Sofa,
   Sparkles,
+  Users,
   Wifi,
   X,
 } from 'lucide-react';
@@ -34,8 +37,28 @@ type Amenity = {
   icon: LucideIcon;
 };
 
+type BookingForm = {
+  fullName: string;
+  email: string;
+  checkIn: string;
+  checkOut: string;
+  guests: string;
+  specialRequests: string;
+};
+
+type FormErrors = Partial<Record<keyof BookingForm, string>>;
+
 const RATE_PER_NIGHT = 3000;
 const ownerPhone = '+254 701 544 593';
+
+const initialForm: BookingForm = {
+  fullName: '',
+  email: '',
+  checkIn: '',
+  checkOut: '',
+  guests: '1',
+  specialRequests: '',
+};
 
 const amenities: Amenity[] = [
   { title: 'One bedroom', description: 'A calm, private retreat for your stay.', icon: BedDouble },
@@ -57,14 +80,34 @@ const gallery: GalleryItem[] = [
   { title: 'Bathroom', description: 'A clean, bright bathroom to refresh after the day.', image: '/bath-room.jpeg', position: '50% 48%' },
 ];
 
+function getNights(checkIn: string, checkOut: string): number {
+  if (!checkIn || !checkOut) return 0;
+  const start = Date.parse(`${checkIn}T00:00:00Z`);
+  const end = Date.parse(`${checkOut}T00:00:00Z`);
+  const difference = end - start;
+  return difference > 0 ? Math.round(difference / 86_400_000) : 0;
+}
+
 function formatCurrency(value: number): string {
   return `KSh ${value.toLocaleString('en-KE')}`;
+}
+
+function formatDate(value: string): string {
+  if (!value) return 'Not selected';
+  return new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 }
 
 function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedGallery, setSelectedGallery] = useState<GalleryItem | null>(null);
+  const [form, setForm] = useState<BookingForm>(initialForm);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const nights = useMemo(() => getNights(form.checkIn, form.checkOut), [form.checkIn, form.checkOut]);
+  const estimatedTotal = nights * RATE_PER_NIGHT;
+  const today = new Date().toISOString().split('T')[0];
 
 
   useEffect(() => {
@@ -81,6 +124,37 @@ function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedGallery]);
+
+  const updateField = (field: keyof BookingForm, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setSubmitError('');
+  };
+
+  const validate = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (form.fullName.trim().length < 2) nextErrors.fullName = 'Please enter your full name.';
+    else if (form.fullName.trim().length > 120) nextErrors.fullName = 'Please keep your name under 120 characters.';
+    if (!form.email.trim()) nextErrors.email = 'Please enter your email address.';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) nextErrors.email = 'Please enter a valid email address.';
+    else if (form.email.trim().length > 160) nextErrors.email = 'Please keep your email under 160 characters.';
+    if (!form.checkIn) nextErrors.checkIn = 'Please choose a check-in date.';
+    else if (form.checkIn < today) nextErrors.checkIn = 'Check-in cannot be in the past.';
+    if (!form.checkOut) nextErrors.checkOut = 'Please choose a check-out date.';
+    else if (form.checkIn && nights < 1) nextErrors.checkOut = 'Check-out must be after check-in.';
+    if (!Number.isInteger(Number(form.guests)) || Number(form.guests) < 1 || Number(form.guests) > 20) nextErrors.guests = 'Please choose between 1 and 20 guests.';
+    if (form.specialRequests.length > 2000) nextErrors.specialRequests = 'Please keep requests under 2,000 characters.';
+    return nextErrors;
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) {
+      setSubmitError('Online booking requests are paused for now. Please call or WhatsApp Nana Stays to arrange your stay.');
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -205,13 +279,26 @@ function App() {
               <div className="booking-contact"><Phone size={18} /><span>Questions first?<strong>{ownerPhone}</strong><small>Call or WhatsApp</small></span></div>
             </div>
             <div className="booking-card">
-              <div className="booking-offline">
-                <span className="form-kicker">Booking enquiries</span>
-                <h3>Let’s find your dates.</h3>
-                <p>Contact Nana Stays directly to ask about availability and make arrangements.</p>
-                <a className="button button-gold" href="tel:+254701544593"><Phone size={16} /> Call {ownerPhone}</a>
-                <a className="button button-navy" href="https://wa.me/254701544593" target="_blank" rel="noreferrer">Message on WhatsApp <ArrowRight size={16} /></a>
-              </div>
+              <form onSubmit={handleSubmit} noValidate>
+                <div className="form-heading"><div><span className="form-kicker">Booking request</span><h3>Tell us about your stay.</h3></div><span className="pending-pill">Pending review</span></div>
+                <div className="form-grid">
+                  <label className="field field-full">Full name *<input type="text" value={form.fullName} onChange={(event) => updateField('fullName', event.target.value)} placeholder="Your full name" autoComplete="name" minLength={2} maxLength={120} required aria-invalid={Boolean(errors.fullName)} />{errors.fullName && <small className="field-error">{errors.fullName}</small>}</label>
+                  <label className="field field-full">Email address *<input type="email" value={form.email} onChange={(event) => updateField('email', event.target.value)} placeholder="you@example.com" autoComplete="email" maxLength={160} required aria-invalid={Boolean(errors.email)} />{errors.email && <small className="field-error">{errors.email}</small>}</label>
+                  <label className="field">Check-in *<span className="input-with-icon"><CalendarDays size={16} /><input type="date" min={today} value={form.checkIn} onChange={(event) => updateField('checkIn', event.target.value)} required aria-invalid={Boolean(errors.checkIn)} /></span>{errors.checkIn && <small className="field-error">{errors.checkIn}</small>}</label>
+                  <label className="field">Check-out *<span className="input-with-icon"><CalendarDays size={16} /><input type="date" min={form.checkIn || today} value={form.checkOut} onChange={(event) => updateField('checkOut', event.target.value)} required aria-invalid={Boolean(errors.checkOut)} /></span>{errors.checkOut && <small className="field-error">{errors.checkOut}</small>}</label>
+                  <label className="field field-full">Number of guests *<span className="input-with-icon"><Users size={16} /><input type="number" min="1" max="20" step="1" value={form.guests} onChange={(event) => updateField('guests', event.target.value)} required aria-invalid={Boolean(errors.guests)} /></span>{errors.guests && <small className="field-error">{errors.guests}</small>}</label>
+                  <label className="field field-full">Additional message <span className="optional-label">Optional</span><span className="input-with-icon textarea-icon"><MessageSquare size={16} /><textarea value={form.specialRequests} onChange={(event) => updateField('specialRequests', event.target.value)} placeholder="Anything you would like us to know?" rows={3} maxLength={2000} aria-invalid={Boolean(errors.specialRequests)} /></span>{errors.specialRequests && <small className="field-error">{errors.specialRequests}</small>}</label>
+                </div>
+                <div className="summary-card">
+                  <div className="summary-top"><span>Your stay summary</span><strong>{nights > 0 ? nights + (nights === 1 ? ' night' : ' nights') : 'Choose your dates'}</strong></div>
+                  <div className="summary-row"><span>Guest</span><strong>{form.fullName || 'Your name'} · {form.guests || '1'} guest{Number(form.guests) === 1 ? '' : 's'}</strong></div>
+                  <div className="summary-row"><span>Dates</span><strong>{formatDate(form.checkIn)} — {formatDate(form.checkOut)}</strong></div>
+                  <div className="summary-total"><span>Estimated total</span><strong>{estimatedTotal > 0 ? formatCurrency(estimatedTotal) : '—'}</strong></div>
+                </div>
+                {submitError && <div className="form-alert" role="alert">{submitError} <a href="tel:+254701544593">Call {ownerPhone}</a> or <a href="https://wa.me/254701544593" target="_blank" rel="noreferrer">WhatsApp us</a>.</div>}
+                <button className="button button-gold submit-button" type="submit">Send booking request <ArrowRight size={17} /></button>
+                <p className="form-note"><ShieldCheck size={14} /> This form is for planning only and does not send or save your information yet.</p>
+              </form>
             </div>
           </div>
         </section>
