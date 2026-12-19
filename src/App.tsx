@@ -163,6 +163,11 @@ function App() {
     setIsSubmitted(false);
 
     try {
+      if (!supabase) {
+        setSubmitError('Booking requests are temporarily unavailable. Please call Nana Stays directly.');
+        return;
+      }
+
       const { data, error } = await supabase.functions.invoke('submit-booking', {
         body: {
           fullName: form.fullName.trim(),
