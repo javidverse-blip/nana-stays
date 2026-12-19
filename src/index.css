@@ -255,6 +255,12 @@ img { display: block; max-width: 100%; }
   .booking-grid { grid-template-columns: minmax(0, 1fr); width: 100%; }
   .booking-section { padding: 78px 0; }
   .booking-section:before { width: 100%; background: radial-gradient(circle at 50% 0%, rgba(198, 139, 6, .18), transparent 65%); }
+  .booking-intro { text-align: center; }
+  .booking-intro .eyebrow { justify-content: center; }
+  .booking-intro h2, .booking-intro p { margin-right: auto; margin-left: auto; }
+  .booking-rate { justify-items: center; }
+  .booking-contact { justify-content: center; text-align: center; }
+  .booking-contact span { justify-items: center; }
   .hero-grid { gap: 53px; }
   .hero h1 { font-size: clamp(42px, 13vw, 60px); }
   .hero-lede { font-size: 14px; }
